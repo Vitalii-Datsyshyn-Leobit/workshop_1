@@ -32,6 +32,8 @@ public record OnboardingTypeDetailDto(
     List<TypeTemplateSelectionDto> Templates
 );
 
+public record TypeFlowDto(int Id, string FullName, DateOnly StartDate);
+
 public record SaveTypeRequest(
     [Required][MaxLength(OnboardingTypeEntity.NameMaxLength)] string Name,
     [MaxLength(200)] string? Description,

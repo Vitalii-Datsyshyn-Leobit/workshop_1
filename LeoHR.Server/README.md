@@ -428,9 +428,25 @@ If/when validation becomes too complex for attributes, we'll consider FluentVali
 
 ## 11. Error handling
 
-- Throw domain-meaningful exceptions (`NotFoundException`, `FeatureDisabledException`, etc.).
-- A global exception middleware (in `Shared/`) translates them to proper HTTP responses.
-- Services return plain result types or `bool` for found/not-found flags — controllers decide the HTTP shape.
+We use the **FluentResults** Results pattern, not exceptions, for expected failures:
+
+- A service method that can fail returns `Result` / `Result<T>`, failing with an error from `Shared/Results/Errors/`:
+  `NotFoundError` (404), `ForbiddenError` (403), `BusinessRuleError` (400), `DuplicateResourceError` (409),
+  `ServiceUnavailableError` (503).
+- The controller returns `result.ToActionResult()` (`Shared/Extensions/ResultExtensions.cs`): 200 with the value
+  (204 for a plain `Result`), or the status above with an `ErrorResponse` body.
+- A method that can't fail (e.g. a list with no parent id) may return the value directly.
+
+```csharp
+public async Task<Result<List<TypeFlowDto>>> GetFlows(int id)
+{
+    if (!await db.OnboardingTypes.AnyAsync(t => t.Id == id))
+        return Result.Fail(new NotFoundError(ResourceName, id));
+    // ...
+}
+```
+
+The examples in sections 4, 5 and 8 predate this and use `bool` / `null` for brevity.
 
 ---
 
